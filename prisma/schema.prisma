@@ -14,7 +14,7 @@ model Admin {
   passwordHash String   @map("password_hash")
   nama         String
   role         String   @default("ADMIN")
-  avatarUrl    String?  @map("avatar_url")
+  avatarUrl    String?  @map("avatar_url") @db.VarChar(500)
   jabatan      String?
   phone        String?
   createdAt    DateTime @default(now()) @map("created_at")
@@ -29,7 +29,7 @@ model User {
   email        String   @unique
   passwordHash String?  @map("password_hash")
   authProvider String   @default("local") @map("auth_provider")
-  avatarUrl    String?  @map("avatar_url")
+  avatarUrl    String?  @map("avatar_url") @db.VarChar(500)
   role         String   @default("USER")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
@@ -115,8 +115,8 @@ model Koleksi {
   id               Int      @id @default(autoincrement())
   kode             String   @unique
   nama             String
-  subDeskripsi     String   @map("sub_deskripsi")
-  deskripsiLengkap String?  @map("deskripsi_lengkap")
+  subDeskripsi     String   @map("sub_deskripsi") @db.Text
+  deskripsiLengkap String?  @map("deskripsi_lengkap") @db.Text
   kategori         String   @default("Kendaraan")
   tahun            String?
   lokasi           String?
@@ -135,8 +135,8 @@ model Ulasan {
   avatarColor   String   @default("#3F5243") @map("avatar_color")
   category      String   @default("Kunjungan Umum")
   rating        Int      @default(5)
-  comment       String
-  reply         String?
+  comment       String @db.Text
+  reply         String? @db.Text
   replyDate     String?  @map("reply_date")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
@@ -147,7 +147,7 @@ model Ulasan {
 model Pengumuman {
   id          Int      @id @default(autoincrement())
   title       String
-  description String?
+  description String? @db.Text
   category    String
   date        String
   status      String   @default("AKTIF")
@@ -158,8 +158,8 @@ model Pengumuman {
 
 model Faq {
   id        Int      @id @default(autoincrement())
-  question  String
-  answer    String
+  question  String @db.Text
+  answer    String @db.Text
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("faq")
@@ -189,9 +189,9 @@ model PasswordReset {
 model ArtifactQuizResult {
   id              Int      @id @default(autoincrement())
   visitorName     String?  @map("visitor_name")
-  answers         String
+  answers         String @db.Text
   matchedArtifact String   @map("matched_artifact")
-  aiExplanation   String   @map("ai_explanation")
+  aiExplanation   String   @map("ai_explanation") @db.LongText
   createdAt       DateTime @default(now()) @map("created_at")
 
   @@index([createdAt])
