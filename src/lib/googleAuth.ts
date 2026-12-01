@@ -25,6 +25,10 @@ const PLACEHOLDER_PATTERNS = [
   'example.apps.googleusercontent.com',
 ];
 
+// Public Google OAuth 2.0 Web Client ID (bukan secret; selaras dengan app/web/index.html)
+const DEFAULT_PUBLIC_GOOGLE_CLIENT_ID =
+  '160932964562-o1sr3q2ibchikqbgpor5u4qmt3bljt5u.apps.googleusercontent.com';
+
 function isValidClientIdCandidate(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) return false;
@@ -33,6 +37,11 @@ function isValidClientIdCandidate(value: string): boolean {
     return false;
   }
   return trimmed.endsWith('.apps.googleusercontent.com');
+}
+
+function extractGoogleProjectPrefix(clientId: string): string | null {
+  const match = clientId.trim().match(/^(\d+)-[a-z0-9-]+\.apps\.googleusercontent\.com$/i);
+  return match ? `${match[1]}-` : null;
 }
 
 /**
@@ -64,6 +73,9 @@ export function getConfiguredGoogleClientIds(): string[] {
     // Muat ulang .env jika file baru diubah setelah server berjalan
     dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
     ids = collect();
+  }
+  if (ids.length === 0 && isValidClientIdCandidate(DEFAULT_PUBLIC_GOOGLE_CLIENT_ID)) {
+    return [DEFAULT_PUBLIC_GOOGLE_CLIENT_ID];
   }
   return ids;
 }
@@ -112,10 +124,26 @@ function matchesAllowedAudience(
   azp?: string,
 ): boolean {
   if (allowedClientIds.length === 0) return false;
-  return Boolean(
+  if (
     (aud && allowedClientIds.includes(aud)) ||
-    (azp && allowedClientIds.includes(azp)),
+    (azp && allowedClientIds.includes(azp))
+  ) {
+    return true;
+  }
+
+  // Izinkan OAuth Client ID Android/iOS yang berada dalam Google Cloud Project yang sama
+  const allowedProjectPrefixes = new Set(
+    allowedClientIds
+      .map(extractGoogleProjectPrefix)
+      .filter((prefix): prefix is string => Boolean(prefix)),
   );
+  if (allowedProjectPrefixes.size === 0) return false;
+
+  const candidates = [aud, azp].filter((val): val is string => Boolean(val && isValidClientIdCandidate(val)));
+  return candidates.some((candidate) => {
+    const prefix = extractGoogleProjectPrefix(candidate);
+    return Boolean(prefix && allowedProjectPrefixes.has(prefix));
+  });
 }
 
 interface GoogleTokenInfoResponse {
