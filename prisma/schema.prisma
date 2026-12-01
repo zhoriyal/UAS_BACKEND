@@ -30,6 +30,7 @@ model User {
   passwordHash String?  @map("password_hash")
   authProvider String   @default("local") @map("auth_provider")
   avatarUrl    String?  @map("avatar_url") @db.VarChar(500)
+  phone        String?  @db.VarChar(40)
   role         String   @default("USER")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")

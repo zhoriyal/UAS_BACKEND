@@ -146,6 +146,10 @@ export async function ensureUserProfileColumns() {
     await query('ALTER TABLE `users` ADD COLUMN `auth_provider` VARCHAR(50) NOT NULL DEFAULT "local"');
   }
 
+  if (!colMap.has('phone')) {
+    await query('ALTER TABLE `users` ADD COLUMN `phone` VARCHAR(40) NULL');
+  }
+
   if (!colMap.has('created_at')) {
     await query('ALTER TABLE `users` ADD COLUMN `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)');
   }
@@ -183,6 +187,27 @@ export async function ensureAdminProfileColumns() {
 
 export function isSqliteMode(): boolean {
   return useSqliteFallback;
+}
+
+/** Tabel penyimpanan gambar di database (dipakai saat BLOB_READ_WRITE_TOKEN belum diatur). */
+export async function ensureMediaTable() {
+  if (useSqliteFallback) {
+    await query(`CREATE TABLE IF NOT EXISTS media_files (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pathname TEXT NOT NULL,
+      content_type TEXT NOT NULL,
+      data BLOB NOT NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+    return;
+  }
+  await query(`CREATE TABLE IF NOT EXISTS media_files (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    pathname VARCHAR(255) NOT NULL,
+    content_type VARCHAR(100) NOT NULL,
+    data LONGBLOB NOT NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+  )`);
 }
 
 /** Membuat tabel notifikasi admin (pemesanan tiket & ulasan baru) bila belum ada. */

@@ -778,8 +778,10 @@ export const downloadTicketPdf = async (req: Request, res: Response) => {
   const safeKey = sanitizeArtifactKey(booking.id);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="ETiket-${safeKey}.pdf"`);
+  res.setHeader('Content-Length', String(artifact.buffer.length));
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-  return res.sendFile(artifact.filePath);
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+  return res.status(200).send(artifact.buffer);
 };
 
 export const serveCheckoutScript = (_req: Request, res: Response) => {

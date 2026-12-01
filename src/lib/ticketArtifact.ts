@@ -106,21 +106,19 @@ export async function ensureTicketPdf(params: {
   orderId: string;
   amount: number;
   req?: Request;
-}): Promise<{ filename: string; filePath: string; pdfUrl: string; staticFileUrl: string }> {
+}): Promise<{ filename: string; buffer: Buffer; pdfUrl: string; staticFileUrl: string }> {
   const { booking, orderId, amount, req } = params;
   const safeKey = sanitizeArtifactKey(orderId || booking.id);
   const filename = `ticket-${safeKey}.pdf`;
-  const filePath = path.join(TICKET_DIRECTORY, filename);
 
-  await fs.promises.mkdir(TICKET_DIRECTORY, { recursive: true });
   const qrBuffer = await generateTicketQrPngBuffer(booking.id);
 
-  await new Promise<void>((resolve, reject) => {
+  // PDF dibuat langsung di memori (tanpa menulis ke disk) agar berfungsi di hosting serverless seperti Vercel
+  const pdfBuffer = await new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A5', margin: 32 });
-    const output = fs.createWriteStream(filePath);
-    doc.pipe(output);
-    output.once('finish', () => resolve());
-    output.once('error', reject);
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.once('end', () => resolve(Buffer.concat(chunks)));
     doc.once('error', reject);
 
     // Header banner
@@ -199,8 +197,8 @@ export async function ensureTicketPdf(params: {
   const baseUrl = getPublicApiBaseUrl(req);
   return {
     filename,
-    filePath,
+    buffer: pdfBuffer,
     pdfUrl: buildTicketPdfDownloadUrl(booking.id, req),
-    staticFileUrl: `${baseUrl}/api/tickets/files/${encodeURIComponent(filename)}`,
+    staticFileUrl: buildTicketPdfDownloadUrl(booking.id, req),
   };
 }

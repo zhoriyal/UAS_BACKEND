@@ -58,7 +58,10 @@ export const notifikasiModel = {
 
   async markRead(id: string | number) {
     await ensureReady();
-    await query('UPDATE notifications SET is_read = 1 WHERE id = ?', [id]);
+    const numericId = Number(id);
+    await query('UPDATE notifications SET is_read = 1 WHERE id = ?', [
+      Number.isFinite(numericId) ? numericId : id,
+    ]);
   },
 
   async markAllRead() {

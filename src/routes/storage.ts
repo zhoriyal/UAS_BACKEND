@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import express from 'express';
-import { uploadFile, createSecureDownloadUrl, deleteFileByUrl } from '../lib/cloudStorage';
+import { uploadFile, createSecureDownloadUrl, deleteFileByUrl, readStoredFile } from '../lib/cloudStorage';
 import authMiddleware from '../middleware/authMiddleware';
 import prisma from '../lib/prisma';
 import pino from 'pino';
@@ -81,6 +81,32 @@ function extractBufferAndType(req: Request): { buffer: Buffer | null; contentTyp
 
   return { buffer, contentType };
 }
+
+/**
+ * GET /storage/files/:id
+ * Menyajikan gambar yang disimpan di database (fallback saat Vercel Blob belum dikonfigurasi)
+ */
+router.get('/files/:id', async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id || '');
+    if (!/^\d+$/.test(id)) {
+      res.status(400).send('ID berkas tidak valid');
+      return;
+    }
+    const file = await readStoredFile(id);
+    if (!file) {
+      res.status(404).send('Berkas tidak ditemukan');
+      return;
+    }
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.status(200).send(file.data);
+  } catch (error: any) {
+    logger.error({ err: error }, 'Gagal membaca berkas dari database');
+    res.status(500).send('Gagal membaca berkas');
+  }
+});
 
 /**
  * POST /storage/uploads
@@ -278,6 +304,7 @@ router.post('/avatar', authMiddleware, rawImageParser, async (req: Request, res:
           nama: updatedUser.nama,
           email: updatedUser.email,
           avatarUrl: updatedUser.avatarUrl,
+          phone: updatedUser.phone || null,
           role: updatedUser.role,
           authProvider: updatedUser.authProvider,
           createdAt: updatedUser.createdAt,
@@ -384,6 +411,7 @@ router.delete('/avatar', authMiddleware, async (req: Request, res: Response) => 
           nama: updatedUser.nama,
           email: updatedUser.email,
           avatarUrl: updatedUser.avatarUrl,
+          phone: updatedUser.phone || null,
           role: updatedUser.role,
           authProvider: updatedUser.authProvider,
           createdAt: updatedUser.createdAt,

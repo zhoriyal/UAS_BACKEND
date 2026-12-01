@@ -131,6 +131,7 @@ export const register = asyncHandler(async (req, res) => {
         email: user.email,
         role: user.role,
         avatarUrl: user.avatarUrl,
+        phone: user.phone || null,
         authProvider: user.authProvider,
         createdAt: user.createdAt,
         token,
@@ -194,6 +195,7 @@ export const login = asyncHandler(async (req, res) => {
         accountType: 'USER',
         email: user.email,
         avatarUrl: user.avatarUrl,
+        phone: user.phone,
         authProvider: user.authProvider,
         createdAt: user.createdAt,
       };
@@ -356,6 +358,7 @@ export const googleLogin = asyncHandler(async (req, res) => {
     email: user.email,
     role: user.role,
     avatarUrl: user.avatarUrl || null,
+    phone: user.phone || null,
     authProvider: user.authProvider || 'google',
     createdAt: user.createdAt,
   };
@@ -786,7 +789,9 @@ export const getMe = asyncHandler(async (req, res) => {
     return;
   }
 
-  const user = await prisma.user.findUnique({ where: { id: identity.id } });
+  const user =
+    (await prisma.user.findUnique({ where: { id: identity.id } })) ??
+    (identity.email ? await prisma.user.findUnique({ where: { email: identity.email.toLowerCase() } }) : null);
   if (!user) {
     res.status(401).json({ success: false, message: 'Akun tidak lagi tersedia' });
     return;
@@ -800,6 +805,7 @@ export const getMe = asyncHandler(async (req, res) => {
       email: user.email,
       role: user.role,
       avatarUrl: user.avatarUrl,
+      phone: user.phone || null,
       authProvider: user.authProvider,
       createdAt: user.createdAt,
     },
@@ -932,7 +938,9 @@ export const updateProfile = asyncHandler(async (req, res) => {
     return;
   }
 
-  const user = await prisma.user.findUnique({ where: { id: identity.id } });
+  const user =
+    (await prisma.user.findUnique({ where: { id: identity.id } })) ??
+    (identity.email ? await prisma.user.findUnique({ where: { email: identity.email.toLowerCase() } }) : null);
   if (!user) {
     res.status(404).json({ success: false, message: 'Akun pengguna tidak ditemukan' });
     return;
@@ -943,7 +951,18 @@ export const updateProfile = asyncHandler(async (req, res) => {
     email?: string;
     passwordHash?: string;
     avatarUrl?: string | null;
+    phone?: string | null;
   } = {};
+
+  if (body.phone !== undefined) {
+    const cleanedPhone = typeof body.phone === 'string' ? body.phone.replace(/[^\d+\s-]/g, '').trim() : '';
+    const digitsOnly = cleanedPhone.replace(/\D/g, '');
+    if (cleanedPhone && (digitsOnly.length < 8 || digitsOnly.length > 15)) {
+      res.status(400).json({ success: false, message: 'Nomor telepon harus berisi 8-15 digit angka' });
+      return;
+    }
+    updateData.phone = cleanedPhone ? cleanedPhone.slice(0, 40) : null;
+  }
 
   if (body.nama !== undefined) {
     const cleanedNama = sanitizeString(body.nama);
@@ -1053,6 +1072,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
         email: updated.email,
         role: updated.role,
         avatarUrl: updated.avatarUrl,
+        phone: updated.phone || null,
         authProvider: updated.authProvider,
         createdAt: updated.createdAt,
       },
@@ -1138,7 +1158,9 @@ export const changePassword = asyncHandler(async (req, res) => {
     return;
   }
 
-  const user = await prisma.user.findUnique({ where: { id: identity.id } });
+  const user =
+    (await prisma.user.findUnique({ where: { id: identity.id } })) ??
+    (identity.email ? await prisma.user.findUnique({ where: { email: identity.email.toLowerCase() } }) : null);
   if (!user) {
     res.status(404).json({ success: false, message: 'Akun pengguna tidak ditemukan' });
     return;
