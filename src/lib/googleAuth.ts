@@ -27,7 +27,7 @@ const PLACEHOLDER_PATTERNS = [
 
 // Public Google OAuth 2.0 Web Client ID (bukan secret; selaras dengan app/web/index.html)
 const DEFAULT_PUBLIC_GOOGLE_CLIENT_ID =
-  '160932964562-o1sr3q2ibchikqbgpor5u4qmt3bljt5u.apps.googleusercontent.com';
+  '458570500162-bfjr592g61kdnhcgqi2jrac1ri7s6tjh.apps.googleusercontent.com';
 
 function isValidClientIdCandidate(value: string): boolean {
   const trimmed = value.trim();
